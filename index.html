@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NHSE events timeline</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/nhsuk-frontend@10.7.2/dist/nhsuk.min.css">
+<style>
+  :root { --blue:#005eb8; --ink:#212b32; --muted:#425563; --line:#cbd5dc; --pale:#e8f1f8; --focus:#ffeb3b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f0f4f5; color:var(--ink); font-family:Frutiger,"Arial",sans-serif; font-size:16px; line-height:1.5; }
+  .wrap { width:min(1120px,calc(100% - 48px)); margin-inline:auto; }
+  .masthead { background:var(--blue); color:white; }
+  .masthead .wrap { min-height:68px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-block:12px; }
+  .masthead strong { font-size:1.25rem; }
+  .masthead span { font-size:1rem; }
+  .hero { background:var(--pale); border-bottom:1px solid var(--line); padding:32px 0; }
+  h1 { font-size:clamp(2rem,5vw,3rem); line-height:1.08; margin:0 0 12px; }
+  h2 { font-size:1.5rem; line-height:1.2; margin:0 0 8px; }
+  p { margin:0 0 12px; }
+  .hero p { margin:0; font-size:1.125rem; }
+  .workspace { padding-block:24px 36px; }
+  .controls { display:flex; flex-wrap:wrap; gap:16px 24px; margin-bottom:24px; }
+  .controls .nhsuk-form-group { margin:0; }
+  label { display:block; font-weight:bold; margin-bottom:4px; }
+  select { min-height:44px; max-width:100%; font:inherit; border:2px solid var(--muted); color:var(--ink); background:white; padding:4px 32px 4px 8px; border-radius:0; }
+  :is(button,select,a,summary):focus-visible { outline:3px solid var(--focus); outline-offset:2px; box-shadow:0 0 0 5px var(--ink); }
+  .skip { position:absolute; top:8px; left:8px; z-index:2; background:var(--focus); color:var(--ink); padding:10px; }
+  .skip:not(:focus) { clip-path:inset(50%); }
+  .overview { background:white; padding:24px; border:1px solid var(--line); border-bottom-width:4px; margin-bottom:28px; }
+  .hint { color:var(--muted); }
+  .months { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:4px; }
+  .month { background:#f0f4f5; font:inherit; min-height:58px; border:1px solid var(--line); border-bottom:3px solid #aebdc7; color:#004785; cursor:pointer; padding:5px 2px; }
+  .month:hover { background:var(--pale); }
+  .month[aria-pressed=true] { background:var(--blue); color:white; border-color:#003d78; }
+  .month strong,.month span { display:block; }
+  .month span { font-size:.875rem; }
+  .month .activity { height:4px; margin:4px 8px 1px; background:color-mix(in srgb,currentColor 18%,transparent); }
+  .month .activity::before { content:""; display:block; width:var(--activity); height:100%; background:currentColor; }
+  .events { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px; }
+  .event { background:white; border:1px solid var(--line); border-left:5px solid var(--mark); min-width:0; }
+  .event summary { cursor:pointer; padding:14px 16px; }
+  .event[open] summary { border-bottom:1px solid var(--line); }
+  .event-title { font-weight:bold; color:#004785; }
+  .event-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:5px 0 0 18px; }
+  .event-meta .nhsuk-tag { font-size:.875rem; line-height:1.3; background:color-mix(in srgb,var(--mark) 12%,white); color:var(--ink); padding:2px 6px; }
+  .timing { color:var(--muted); font-size:.9375rem; }
+  .event-body { padding:12px 16px; }
+  .event-body p:last-child { margin-bottom:0; }
+  .event-body a { font-size:.9375rem; }
+  a { color:#005eb8; }
+  .workspace > .nhsuk-inset-text { border-left:4px solid var(--blue); padding:12px 16px; margin:28px 0 0; }
+  footer { border-top:4px solid var(--blue); background:var(--pale); padding:20px 0; }
+  footer details > summary { cursor:pointer; color:#004785; font-weight:bold; }
+  footer p { margin-top:12px; }
+  @media(max-width:850px) { .months { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+  @media(max-width:600px) { .wrap { width:calc(100% - 32px); } .months { grid-template-columns:repeat(4,minmax(0,1fr)); } .events { grid-template-columns:1fr; } .overview { padding:16px; } }
+</style>
+<body>
+<a class="nhsuk-skip-link skip" href="#main">Skip to main content</a>
+<header class="nhsuk-header masthead">
+  <div class="wrap"><strong>Postgraduate medical and dental education</strong><span>Planning reference</span></div>
+</header>
+<main id="main">
+  <div class="hero"><div class="wrap">
+    <h1>NHSE events timeline</h1>
+    <p>Explore the annual cycle for rotations, recruitment and programme management.</p>
+  </div></div>
+  <div class="wrap workspace">
+    <div class="controls">
+      <div class="nhsuk-form-group"><label class="nhsuk-label" for="workstream">Workstream</label><select class="nhsuk-select" id="workstream"><option value="">All workstreams</option></select></div>
+      <div class="nhsuk-form-group"><label class="nhsuk-label" for="year">Date view</label><select class="nhsuk-select" id="year"><option value="">Recurring annual cycle</option></select></div>
+    </div>
+    <section class="overview" aria-labelledby="overview-title">
+      <h2 id="overview-title">Year at a glance</h2>
+      <p class="hint">Select a month to see its events. Counts include activities that span more than one month.</p>
+      <div id="months" class="months" role="group" aria-label="Select month"></div>
+    </section>
+    <section aria-labelledby="month-title">
+      <h2 id="month-title"></h2>
+      <p id="status" class="hint" aria-live="polite"></p>
+      <div id="events" class="events"></div>
+    </section>
+    <p class="nhsuk-inset-text">Month windows are indicative. Check the relevant national timetable or local programme schedule before acting on a deadline.</p>
+  </div>
+</main>
+<footer class="nhsuk-footer">
+  <div class="wrap">
+    <details><summary>About this timeline</summary>
+      <p>Based on the supplied HEE Events Timeline, with national recruitment and rotation patterns added from the sources linked on individual events. Local processes and year-specific windows may vary. Selecting a year calculates dates for recurring rules and retains indicative timing for other events.</p>
+      <p><a href="https://service-manual.nhs.uk/design-system/">NHS digital service manual design system</a></p>
+    </details>
+  </div>
+</footer>
+<noscript><p class="wrap">Enable JavaScript to explore the annual timeline.</p></noscript>
+<script>
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const streams = {
+    rotation: ['Rotations','blue','#005eb8'],
+    code: ['Code of Practice','purple','#704c9f'],
+    recruitment: ['Recruitment','green','#007f3b'],
+    transfers: ['Transfers','aqua-green','#006747'],
+    assessment: ['Surveys and assessment','pink','#9b2863'],
+    finance: ['Finance','orange','#9f4c00'],
+    systems: ['Training systems','grey','#425563']
+  };
+  const ukfp = ['UK Foundation Programme rotation dates','https://foundationprogramme.nhs.uk/resources/standard-rotation-dates-for-uk-foundation-doctors/'];
+  const induction = ['UK Foundation Programme employment and start date','https://foundationprogramme.nhs.uk/programmes/2-year-foundation-programme/ukfp/application-process/employment-and-start-of-training-programme/'];
+  const dental = ['Dental Gold Guide, section 4.4','https://heeoe.hee.nhs.uk/sites/default/files/dental_gold_guide_2025_v5_dgg5.pdf'];
+  const dft = ['Dental Foundation Training recruitment timeline','https://dental.hee.nhs.uk/dental-trainee-recruitment/dental-foundation-training/applicant-guide/recruitment-timeline'];
+  const dct = ['Dental Core Training recruitment timeline','https://dental.hee.nhs.uk/dental-trainee-recruitment/dental-core-training-dct/dental-core-training-recruitment/dct-recruitment-timeline'];
+  const specialty = ['NHS England specialty recruitment rounds','https://medical.hee.nhs.uk/medical-training-recruitment/medical-specialty-training/overview-of-specialty-training'];
+  const idt = ['NHS England inter-deanery transfer timelines','https://medical.hee.nhs.uk/medical-training-recruitment/medical-specialty-training/inter-deanery-transfers-idt/inter-deanery-transfers-idt-guide/timelines'];
+  const cop = ['NHS England evidence on rota Code of Practice','https://www.england.nhs.uk/long-read/submission-to-the-review-body-on-doctors-and-dentists-remuneration-evidence-for-the-2025-26-pay-round/'];
+  const confirmed = 'Programme Management sends confirmed placement information to trusts so they can begin pre-employment checks.';
+  const reminder = 'Training Programme Directors confirm specialty rotation plans so Programme Management can record planned placements.';
+  const yearMonths = monthNames.map((_,index) => index + 1);
+  const events = [];
+  function add(stream, months, title, timing, description, source, rule) {
+    events.push({stream, months, title, timing, description, source, rule});
+  }
+  function rotation(month, title, description, source, fixedDay) {
+    const name = monthNames[month - 1];
+    add('rotation',[month],title,fixedDay ? fixedDay + ' ' + name : 'First Wednesday in ' + name,description,source,{month,fixedDay});
+  }
+  rotation(8,'Medical Foundation Programme starts','Standard training-year start for UK foundation doctors. Local placement arrangements can vary.',ukfp);
+  for (const [month,pattern] of [[2,'six-month and three-month'],[4,'four-month'],[5,'three-month'],[11,'three-month'],[12,'four-month']]) {
+    rotation(month,'Medical foundation placement changeover','Applies to the standard ' + pattern + ' placement pattern. Check your local programme.',ukfp);
+  }
+  add('rotation',[7],'New F1 shadowing and induction','Late July, before the August start','New F1 doctors complete mandatory shadowing and induction. The employer confirms individual arrangements.',induction);
+  rotation(9,'Dental Foundation Training starts','The standard Dental Foundation Training start is 1 September.',dental,1);
+  rotation(9,'Dental core and specialty training starts','The Dental Gold Guide sets the standard start. Check the published programme timetable.',dental);
+  add('rotation',[9],'September specialty rotations','Programme-specific date','Some specialty programmes rotate in September. Confirm the start with the local programme.');
+  add('rotation',[10],'October specialty rotations','Programme-specific date','Some specialty programmes rotate in October. Confirm the start with the local programme.');
+  for (const [months, intake] of [[[10],'February'],[[4],'August'],[[4,5],'September'],[[6],'October']]) {
+    add('code',months,intake + ' rotations: planning reminder','Around 18 to 16 weeks before rotation',reminder);
+  }
+  for (const [months, intake] of [[[11],'February'],[[1],'April'],[[5],'August'],[[6],'September'],[[7],'October']]) {
+    const august = intake === 'August';
+    add('code',months,intake + ' rotations: confirmed placements','12 weeks before rotation',confirmed + (august ? ' The year view uses the standard August Foundation start as a worked example.' : ' Use the locally confirmed start to count back.'),cop,august ? {month:8,offset:-84} : undefined);
+  }
+  add('recruitment',[9],'Recruitment declarations','September, local planning','Training Programme Directors confirm anticipated vacancies for trainees due to start the following year.');
+  add('recruitment',[12],'Confirm vacancy locations','December, local planning','Confirm the locations of vacancies for the next August, September and October intakes.');
+  add('recruitment',[12],'Post reconciliation','December, local planning','Programme Management and Medical Staffing validate post numbers with trusts.');
+  add('recruitment',[10],'Medical academic recruitment','Autumn advert window','Academic Clinical Fellowship recruitment for medical training in England.',specialty);
+  add('recruitment',[10,11],'Medical specialty recruitment: Round 1','Autumn advert window','Main recruitment round for CT1 and ST1, plus some higher-entry run-through programmes. Starts are generally from August the following year.',specialty);
+  add('recruitment',[11],'Medical specialty recruitment: Round 2','Late autumn advert window','Main recruitment round for ST3 and ST4 in uncoupled programmes, generally for starts from August the following year.',specialty);
+  add('recruitment',[7,8],'Medical specialty recruitment: Round 3','Summer advert window','Recruitment where offered for starts generally in February the following year.',specialty);
+  add('recruitment',[7,8],'Dental Foundation Training applications','Summer planning window','Check the national application window for the following September intake.',dft);
+  add('recruitment',[1],'Dental Core Training applications','January planning window','Check the national application window for the September intake.',dct);
+  add('transfers',[1,2],'Inter-deanery transfers: Window 1 opens','Usually early February','Guidance is published ahead of opening. Local teams check potential vacancies, and successful transfers generally take place from August to October.',idt);
+  add('transfers',[3,4],'Window 1 eligibility and allocations','Spring, per national timetable','Eligibility checks, vacancy declarations, ranking or allocation and conditional offers follow the applications. Outcomes are generally expected by late April.',idt);
+  add('transfers',[4,5],'Inter-foundation school transfer planning','Spring planning window','Local teams plan transfers, typically before Foundation Year 1 begins or at the start of Foundation Year 2.');
+  add('transfers',[7,8],'Inter-deanery transfers: Window 2 opens','Usually mid-July to early August','Guidance is published ahead of opening. Transfers generally take place from February to April the following year.',idt);
+  add('transfers',[8,9,10],'Window 2 eligibility and allocations','Late summer to autumn, per national timetable','Eligibility checks, vacancy declarations, ranking or allocation and conditional offers follow the applications. Outcomes are generally expected by late October.',idt);
+  add('assessment',[1],'GMC survey placement checks','January, local planning','Training Programme Directors flag changes to placements for the General Medical Council data return.');
+  add('assessment',[1,2,3],'GMC National Training Survey preparation','Early in the year','Prepare trainer and trainee survey records and process change requests against the published timetable.');
+  add('assessment',[8],'GMC ARCP data preparation','Late summer, local planning','Programme Management and Assessment teams check Annual Review of Competence Progression data and run reports.');
+  add('assessment',[11],'GMC ARCP return','Autumn, confirm submission window','The supplied HEE overview places the return in November. Confirm the current submission timetable.');
+  add('finance',yearMonths,'Less than full-time slot-share confirmation','Last week of each month','Programme Management confirms less than full-time slot shares with Medical Staffing for funding administration.');
+  add('finance',[12],'Relocation funding returns','December, local planning','Medical Staffing submits relocation funding returns. Confirm the local deadline.');
+  add('systems',[5,6,7],'Record assessments in TIS','May to July','Record assessments in the Trainee Information System.');
+  add('systems',[5],'Prepare August placements for TIS to ESR transfer','12 weeks before rotation','Check that August placement records are ready to transfer to the Electronic Staff Record. The year view uses the standard August Foundation start as a worked example.',undefined,{month:8,offset:-84});
+
+  const streamSelect = document.getElementById('workstream');
+  const yearSelect = document.getElementById('year');
+  const monthGrid = document.getElementById('months');
+  const eventGrid = document.getElementById('events');
+  const status = document.getElementById('status');
+  const monthTitle = document.getElementById('month-title');
+  const dateFormatter = new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeZone:'UTC'});
+  let selectedMonth = 8;
+
+  function dateFor(rule, year) {
+    const date = new Date(Date.UTC(year,rule.month - 1,rule.fixedDay || 1));
+    if (!rule.fixedDay) date.setUTCDate(1 + (3 - date.getUTCDay() + 7) % 7);
+    date.setUTCDate(date.getUTCDate() + (rule.offset || 0));
+    return date;
+  }
+  function element(tag, className, content) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (content) node.textContent = content;
+    return node;
+  }
+  for (const [key,[label]] of Object.entries(streams)) streamSelect.add(new Option(label,key));
+  for (let year = 2025; year <= 2040; year++) yearSelect.add(new Option('Calendar dates for ' + year,year));
+
+  const monthButtons = monthNames.map((name,index) => {
+    const button = element('button','month');
+    button.type = 'button';
+    button.setAttribute('aria-controls','events');
+    const activity = element('span','activity');
+    activity.setAttribute('aria-hidden','true');
+    button.append(element('strong','',name.slice(0,3)),element('span','count'),activity);
+    button.addEventListener('click',() => {
+      selectedMonth = index + 1;
+      render();
+    });
+    monthGrid.append(button);
+    return button;
+  });
+  function render() {
+    const year = Number(yearSelect.value);
+    const monthName = monthNames[selectedMonth - 1];
+    const candidates = events.filter(event => !streamSelect.value || event.stream === streamSelect.value);
+    const inMonth = (event,month) => year && event.rule
+      ? dateFor(event.rule,year).getUTCMonth() + 1 === month
+      : event.months.includes(month);
+    const counts = yearMonths.map(month => candidates.filter(event => inMonth(event,month)).length);
+    const max = Math.max(1,...counts);
+    monthButtons.forEach((button,index) => {
+      const count = counts[index];
+      button.querySelector('.count').textContent = String(count);
+      button.style.setProperty('--activity',100 * count / max + '%');
+      button.setAttribute('aria-label',monthNames[index] + ', ' + count + (count === 1 ? ' event' : ' events'));
+      button.setAttribute('aria-pressed',String(index + 1 === selectedMonth));
+    });
+    const visible = candidates.filter(event => inMonth(event,selectedMonth));
+    monthTitle.textContent = year ? monthName + ' ' + year : monthName;
+    status.textContent = visible.length ? visible.length + (visible.length === 1 ? ' event in ' : ' events in ') + monthName : 'No events in ' + monthName + ' for this workstream.';
+    eventGrid.replaceChildren(...visible.map(event => {
+      const [label, colour, mark] = streams[event.stream];
+      const detail = element('details','event');
+      detail.style.setProperty('--mark',mark);
+      const header = element('summary');
+      const metadata = element('span','event-meta');
+      metadata.append(element('span','nhsuk-tag nhsuk-tag--' + colour,label),element('span','timing',event.timing));
+      header.append(element('span','event-title',event.title),metadata);
+      const body = element('div','event-body');
+      if (year && event.rule) {
+        const result = dateFormatter.format(dateFor(event.rule,year));
+        metadata.append(element('span','timing',event.rule.offset ? 'Example: ' + result : result));
+      }
+      body.append(element('p','',event.description));
+      if (event.source) {
+        const link = element('a','',event.source[0]);
+        link.href = event.source[1];
+        body.append(link);
+      } else {
+        body.append(element('p','timing','Source: supplied HEE Events Timeline'));
+      }
+      detail.append(header,body);
+      return detail;
+    }));
+  }
+  streamSelect.addEventListener('change',render);
+  yearSelect.addEventListener('change',render);
+  render();
+</script>
+</body>
+</html>
